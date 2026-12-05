@@ -168,18 +168,33 @@ function buildBlock(build: BuildResult | null): string {
   return lines.join('\n');
 }
 
+export interface StudentProgress {
+  completed: string[]; // 已标记完成的阶段，如「阶段 1：词法分析」
+  passed: string[]; // 测试已全部通过的阶段
+}
+
+function progressBlock(progress?: StudentProgress): string {
+  if (!progress) return '（暂无进度记录）';
+  return [
+    `已完成阶段：${progress.completed.length ? progress.completed.join('、') : '暂无'}`,
+    `测试已通过的阶段：${progress.passed.length ? progress.passed.join('、') : '暂无'}`,
+  ].join('\n');
+}
+
 export function buildContext(
   stage: Stage | undefined,
   ctx: ProjectContext,
   build: BuildResult | null,
   language: 'c' | 'cpp',
-  course: CourseBrief
+  course: CourseBrief,
+  progress?: StudentProgress,
+  activePath?: string
 ): string {
   const langNote =
     language === 'cpp'
       ? '\n（学生用 C++ 实现本项目；下文「基础知识」若以 C 为例，请自动换成 C++ 对应写法：std::string/new/iostream 等。）'
       : '';
-  return [
+  const blocks: string[] = [
     '## 课程',
     course.intro.join('\n'),
     '',
@@ -187,15 +202,14 @@ export function buildContext(
     stageBlock(stage, language),
     langNote,
     '',
-    '## 工程文件树',
-    treeBlock(ctx.tree),
-    '',
-    '## 文件内容',
-    filesBlock(ctx.contents),
-    '',
-    '## 测试结果',
-    buildBlock(build),
-  ].join('\n');
+    '## 学习进度',
+    progressBlock(progress),
+  ];
+  if (activePath) {
+    blocks.push('', '## 学生当前焦点', `正在编辑的文件：${activePath}`);
+  }
+  blocks.push('', '## 工程文件树', treeBlock(ctx.tree), '', '## 文件内容', filesBlock(ctx.contents), '', '## 测试结果', buildBlock(build));
+  return blocks.join('\n');
 }
 
 export interface HistoryTurn {
@@ -211,10 +225,12 @@ export function buildMessages(
   language: 'c' | 'cpp',
   course: CourseBrief,
   userText?: string,
-  history?: HistoryTurn[]
+  history?: HistoryTurn[],
+  progress?: StudentProgress,
+  activePath?: string
 ): { role: 'system' | 'user' | 'assistant'; content: string }[] {
   const system = `${baseSystem(language, course)}\n\n${modeInstruction(mode, language, course)}`;
-  const user = `${buildContext(stage, ctx, build, language, course)}${userText && userText.trim() ? '\n\n## 学生补充\n' + userText.trim() : ''}`;
+  const user = `${buildContext(stage, ctx, build, language, course, progress, activePath)}${userText && userText.trim() ? '\n\n## 学生补充\n' + userText.trim() : ''}`;
   const msgs: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
     { role: 'system', content: system },
     { role: 'user', content: user },

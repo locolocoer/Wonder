@@ -549,6 +549,20 @@ function registerIpc() {
         parameters: { type: 'object', properties: {} },
       },
     },
+    {
+      type: 'function',
+      function: {
+        name: 'search_files',
+        description: '在工程源码里按关键字搜索，返回「文件:行号:内容」匹配列表，用于定位某个函数、变量定义或报错相关代码。',
+        parameters: {
+          type: 'object',
+          properties: {
+            pattern: { type: 'string', description: '要搜索的关键字（大小写不敏感），如函数名、变量名或错误信息片段' },
+          },
+          required: ['pattern'],
+        },
+      },
+    },
   ];
 
   async function executeAiTool(name, args, toolCtx) {
@@ -594,6 +608,40 @@ function registerIpc() {
         return { ok: true, compileOk: true, total: res.total, passCount: res.passCount, failCount: res.failCount, details };
       } catch (e) {
         return { ok: false, error: '运行测试失败：' + e.message };
+      }
+    }
+    if (name === 'search_files') {
+      const pattern = String(args && args.pattern ? args.pattern : '');
+      if (!pattern) return { ok: false, error: '缺少搜索关键字' };
+      if (!settings.projectDir) return { ok: false, error: '尚未选择工程目录' };
+      try {
+        const list = projectFs.listProject(settings.projectDir);
+        if (!list.ok) return { ok: false, error: list.error };
+        const lower = pattern.toLowerCase();
+        const isText = (n) => /\.(c|h|cpp|cc|cxx|hpp|md|txt|json|js|ts|bat|sh)$/i.test(n) || /^(makefile|cmakelists\.txt)$/i.test(n);
+        const matches = [];
+        for (const f of list.files) {
+          if (f.type !== 'file' || !isText(f.name)) continue;
+          if (f.path.startsWith('.trainer-tests/') || f.path.startsWith('reference/')) continue;
+          try {
+            const full = projectFs.resolveSafe(settings.projectDir, f.path);
+            const content = fs.readFileSync(full, 'utf8');
+            const lines = content.split('\n');
+            for (let i = 0; i < lines.length; i++) {
+              if (lines[i].toLowerCase().includes(lower)) {
+                matches.push(`${f.path}:${i + 1}: ${lines[i].trim().slice(0, 160)}`);
+                if (matches.length >= 60) break;
+              }
+            }
+          } catch {
+            /* skip unreadable */
+          }
+          if (matches.length >= 60) break;
+        }
+        if (!matches.length) return { ok: true, pattern, count: 0, matches: [] };
+        return { ok: true, pattern, count: matches.length, matches };
+      } catch (e) {
+        return { ok: false, error: '搜索失败：' + e.message };
       }
     }
     return { ok: false, error: '未知工具：' + name };

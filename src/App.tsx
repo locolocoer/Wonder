@@ -814,6 +814,18 @@ export default function App() {
     const stage = findStage(currentCourseId, currentStageId);
     const ctx = await collectProjectContext();
     const course = getCourse(currentCourseId);
+    // 学习进度：已完成 / 测试通过的阶段，让 AI 了解学生的进展，给出有连续性的指导
+    const courseStages = course.stages;
+    let passedMap: Record<string, boolean> = {};
+    try {
+      passedMap = JSON.parse(localStorage.getItem(`cc-passed:${currentCourseId}`) || '{}');
+    } catch {
+      passedMap = {};
+    }
+    const progress = {
+      completed: courseStages.filter((s) => completedIds.has(s.id)).map((s) => `阶段 ${s.num}：${s.title}`),
+      passed: courseStages.filter((s) => passedMap[s.id]).map((s) => `阶段 ${s.num}：${s.title}`),
+    };
     // 携带最近几轮对话历史，让 AI 有上下文记忆（限制总长度，避免超出上下文）。
     let budget = 30000;
     const history: { role: 'user' | 'assistant'; content: string }[] = [];
@@ -825,7 +837,7 @@ export default function App() {
       history.unshift({ role: m.role, content: c });
       budget -= c.length;
     }
-    const msgs = buildMessages(mode, stage, ctx, buildResult, settings.language, course, text, history);
+    const msgs = buildMessages(mode, stage, ctx, buildResult, settings.language, course, text, history, progress, activePathRef.current);
 
     const userLabel = text && text.trim() ? text.trim() : MODE_LABELS[mode];
     setMessages((prev) => [...prev, { id: baseId + '-u', role: 'user', content: userLabel }]);
@@ -865,7 +877,7 @@ export default function App() {
         requestIdRef.current = null;
       }
     }
-  }, [settings, currentStageId, buildResult, messages, saveAll, collectProjectContext]);
+  }, [settings, currentStageId, currentCourseId, completedIds, buildResult, messages, saveAll, collectProjectContext]);
 
   const abortChat = useCallback(() => {
     if (requestIdRef.current) window.api.aiAbort(requestIdRef.current);
