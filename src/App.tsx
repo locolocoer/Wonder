@@ -812,6 +812,7 @@ export default function App() {
     await saveAll();
     const stage = findStage(currentCourseId, currentStageId);
     const ctx = await collectProjectContext();
+    const course = getCourse(currentCourseId);
     // 携带最近几轮对话历史，让 AI 有上下文记忆（限制总长度，避免超出上下文）。
     let budget = 30000;
     const history: { role: 'user' | 'assistant'; content: string }[] = [];
@@ -823,7 +824,7 @@ export default function App() {
       history.unshift({ role: m.role, content: c });
       budget -= c.length;
     }
-    const msgs = buildMessages(mode, stage, ctx, buildResult, settings.language, text, history);
+    const msgs = buildMessages(mode, stage, ctx, buildResult, settings.language, course, text, history);
 
     const userLabel = text && text.trim() ? text.trim() : MODE_LABELS[mode];
     setMessages((prev) => [...prev, { id: baseId + '-u', role: 'user', content: userLabel }]);

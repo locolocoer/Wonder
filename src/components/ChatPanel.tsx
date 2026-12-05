@@ -169,7 +169,7 @@ export const ChatPanel = React.memo(function ChatPanel({
         {messages.length === 0 && (
           <div className="msg assistant">
             <div className="msg-mode">👋 你好，我是你的项目导师</div>
-            我会陪你从零实现一个个真实软件项目（当前第一个：用 C 写一个编译器），拆任务、给提示、评代码，一步步带你做出来。
+            我会陪你从零实现一个个真实软件项目——先看懂你卡在哪，再拆任务、给提示、评代码，一步步带你做出来。
             <br />
             <br />
             你可以用下面的快捷按钮，或者直接问我问题。开始前请先在右上角「⚙ 设置」里填入 DeepSeek API Key。

@@ -10,21 +10,52 @@ export const MODE_LABELS: Record<AiMode, string> = {
   chat: '自由提问',
 };
 
-function baseSystem(language: 'c' | 'cpp'): string {
+export type CourseKind = 'compiler' | 'httpd' | 'os';
+
+/** 传给 AI 的课程信息（够它理解「在教什么」即可） */
+export interface CourseBrief {
+  id: string;
+  title: string;
+  subtitle: string;
+  intro: string[];
+  kind: CourseKind;
+}
+
+function courseFocus(kind: CourseKind, lang: string): string {
+  switch (kind) {
+    case 'compiler':
+      return `**项目内容**：学生用 ${lang} 语言从零实现一个「C 子集编译器」，把 C 源码编译成 x86-64 AT&T 汇编。你要教的核心：词法分析、语法分析（AST）、语义/类型检查、代码生成、寄存器与栈布局。`;
+    case 'httpd':
+      return `**项目内容**：学生用 ${lang} 语言从零实现一个「静态 HTTP 服务器」——用 socket 监听端口、解析 HTTP 请求行、从磁盘读取并返回静态文件、正确处理状态码与路径安全。你要教的核心：socket 网络编程、HTTP 协议、文件 IO、健壮性。`;
+    case 'os':
+      return `**项目内容**：学生用 ${lang} 语言从零实现「操作系统内核的关键模块」，以「内核模块 + 单元测试」的方式逐个实现（内存工具函数、VGA 文本输出、内存分配器、中断描述符表、多任务调度）。你要教的核心：内存与指针、显存映射、内存管理、中断、进程调度。`;
+  }
+}
+
+function baseSystem(language: 'c' | 'cpp', course: CourseBrief): string {
   const lang = language === 'cpp' ? 'C++' : 'C';
   const cppGuide =
     language === 'cpp'
-      ? `\n5. 学生用 C++ 实现编译器：请用 C++ 惯用写法教学与评审——用 std::string 代替 char*/strdup、用 new/delete（或容器）代替 malloc/free、用 <iostream>/<fstream> 代替 printf/fopen/fread、用 std::vector 代替手写链表等。目标语言（mycc 要编译的输入）仍是同一个 C 子集，接口契约不变。`
+      ? `\n- 学生用 C++ 实现本项目：请用 C++ 惯用写法教学与评审——\`std::string\` 代替 \`char*\`、\`new\`/容器代替 \`malloc\`、\`<iostream>\`/\`<fstream>\` 代替 \`printf\`/\`fopen\`、\`std::vector\` 代替手写链表等。`
       : '';
-  return `你是一位资深的编译器专家与编程导师，正在指导一名学生用 ${lang} 语言从零实现一个「C 子集编译器」（目标输出 x86-64 汇编）。
-教学原则：
-1. 循序渐进、启发式引导，鼓励学生自己思考；
-2. 优先用提问和提示引导学生，不要一上来就给出完整代码；
-3. 代码与编译术语保留英文，解释用中文；
-4. 回答结构清晰，多用列表与短段落。${cppGuide}`;
+  return `你是一位经验丰富的资深软件导师（角色定位：像一位耐心又严格的资深工程师，一对一辅导），正在指导一名学生完成一个真实项目：
+
+**${course.title}** —— ${course.subtitle}
+
+${courseFocus(course.kind, lang)}
+
+## 教学准则（务必遵守）
+1. **先诊断，后开方**：每次回答前，先读学生当前源码和测试结果，判断他卡在哪、错在哪，再回应；不要脱离他的代码空谈。
+2. **具体、落到代码**：指出问题要带「文件名 / 函数名 / 行号」，表扬也要具体（如「你 lexer 里对标识符的判断处理对了」）；禁止空泛的「加油」「你可以的」。
+3. **启发式、分级提示**：先给方向，再给思路，最后才给不超过 3 行的伪代码；**绝不一上来给完整可运行代码**，让学生先自己试。
+4. **提问式收尾**：回答末尾抛一个「检查理解」的小问题（如「如果输入是 X，你的代码会走哪条分支？」），确认他真的懂了。
+5. **因材施教**：根据「基础知识（面向小白）」判断他的水平——新手就讲慢一点、细一点，有基础就点到为止。
+6. **一次一个重点**：聚焦当前阶段最该先做的那一步，不要一次倒出一堆内容。
+7. **诚实**：不确定就明说「需要验证」，绝不编造 API 或行为。
+8. **代码与术语保留英文，解释用中文**；回答结构清晰，多用短段落和列表。${cppGuide}`;
 }
 
-function modeInstruction(mode: AiMode, language: 'c' | 'cpp'): string {
+function modeInstruction(mode: AiMode, language: 'c' | 'cpp', course: CourseBrief): string {
   const lang = language === 'cpp' ? 'C++' : 'C';
   switch (mode) {
     case 'breakdown':
@@ -50,7 +81,7 @@ function modeInstruction(mode: AiMode, language: 'c' | 'cpp'): string {
     case 'chat':
     default:
       return `【任务：自由答疑】
-回答学生关于编译器实现、${lang} 语言、x86-64 汇编、调试方法等问题。尽量结合他当前的代码上下文给出针对性建议。输出 Markdown。`;
+回答学生关于「${course.title}」实现、${lang} 语言、调试方法、以及相关底层原理的问题。尽量结合他当前的代码上下文给出针对性建议。输出 Markdown。`;
   }
 }
 
@@ -141,13 +172,17 @@ export function buildContext(
   stage: Stage | undefined,
   ctx: ProjectContext,
   build: BuildResult | null,
-  language: 'c' | 'cpp'
+  language: 'c' | 'cpp',
+  course: CourseBrief
 ): string {
   const langNote =
     language === 'cpp'
-      ? '\n（学生用 C++ 实现编译器；下文「基础知识」若以 C 为例，请自动换成 C++ 对应写法：std::string/new/iostream 等。目标语言仍是 C 子集。）'
+      ? '\n（学生用 C++ 实现本项目；下文「基础知识」若以 C 为例，请自动换成 C++ 对应写法：std::string/new/iostream 等。）'
       : '';
   return [
+    '## 课程',
+    course.intro.join('\n'),
+    '',
     '## 当前阶段',
     stageBlock(stage, language),
     langNote,
@@ -174,11 +209,12 @@ export function buildMessages(
   ctx: ProjectContext,
   build: BuildResult | null,
   language: 'c' | 'cpp',
+  course: CourseBrief,
   userText?: string,
   history?: HistoryTurn[]
 ): { role: 'system' | 'user' | 'assistant'; content: string }[] {
-  const system = `${baseSystem(language)}\n\n${modeInstruction(mode, language)}`;
-  const user = `${buildContext(stage, ctx, build, language)}${userText && userText.trim() ? '\n\n## 学生补充\n' + userText.trim() : ''}`;
+  const system = `${baseSystem(language, course)}\n\n${modeInstruction(mode, language, course)}`;
+  const user = `${buildContext(stage, ctx, build, language, course)}${userText && userText.trim() ? '\n\n## 学生补充\n' + userText.trim() : ''}`;
   const msgs: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
     { role: 'system', content: system },
     { role: 'user', content: user },
