@@ -1,40 +1,52 @@
+/* ---- 设计 token：Apple HIG 系统色（暗色为默认，亮色走 [data-theme='light']）---- */
 :root {
-  --bg: #1e1e1e;
-  --bg-2: #252526;
-  --bg-3: #2d2d30;
-  --bg-4: #333337;
-  --border: #3c3c3c;
-  --fg: #d4d4d4;
-  --fg-dim: #9a9a9a;
-  --accent: #4f9cf9;
-  --accent-2: #2b6cb0;
-  --green: #4ec9b0;
-  --red: #f14c4c;
-  --yellow: #dcdcaa;
-  --orange: #ce9178;
-  --btn-hover: #3e3e42;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.45);
-  --font-mono: 'Cascadia Code', 'Consolas', 'JetBrains Mono', 'Courier New', monospace;
-  --font-ui: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+  --bg: #141416;
+  --bg-2: #1b1b1f;
+  --bg-3: #202025;
+  --bg-4: #28282e;
+  --border: #2b2b32;
+  --border-2: #3a3a43;
+  --border-3: #47474f;
+  --fg: #f3f3f6; /* 16.61:1 on --bg */
+  --fg-dim: #a8a8b0; /* 7.79:1 */
+  --fg-faint: #85858e; /* 5.03:1 */
+  --accent: #0a84ff;
+  --accent-strong: #0071e3; /* 白字 4.70:1 —— 实心按钮底 */
+  --accent-soft: rgba(10, 132, 255, 0.26); /* 聚焦光环 */
+  --green: #30d158;
+  --red: #ff453a;
+  --red-strong: #d70015; /* 危险按钮底，白字 5.38:1 */
+  --yellow: #ffd60a;
+  --orange: #ff9f0a;
+  --btn-hover: #2c2c33;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.55);
+  --font-mono: 'SF Mono', 'Cascadia Code', 'Consolas', 'JetBrains Mono', 'Courier New', monospace;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
 }
 
 /* 浅色主题：切换应用外壳（Monaco 由编辑器自身主题控制） */
 [data-theme='light'] {
-  --bg: #ffffff;
-  --bg-2: #f3f3f3;
-  --bg-3: #ececec;
-  --bg-4: #e0e0e0;
-  --border: #d4d4d4;
-  --fg: #1f1f1f;
-  --fg-dim: #6b6b6b;
-  --accent: #0b6bcb;
-  --green: #1a7f37;
-  --red: #cf222e;
-  --yellow: #9a6700;
-  --orange: #bc4c00;
-  --btn-hover: #d6d6d6;
+  --bg: #f5f5f7;
+  --bg-2: #ffffff;
+  --bg-3: #f1f1f4;
+  --bg-4: #e7e7ec;
+  --border: #dcdce1;
+  --border-2: #c9c9d0;
+  --border-3: #b2b2ba;
+  --fg: #1d1d1f; /* 15.46:1 on --bg */
+  --fg-dim: #6e6e73; /* 4.66:1 */
+  --fg-faint: #6e6e73;
+  --accent: #007aff;
+  --accent-strong: #0071e3;
+  --accent-soft: rgba(0, 122, 255, 0.18);
+  --green: #248a3d;
+  --red: #d70015;
+  --red-strong: #d70015;
+  --yellow: #b45309;
+  --orange: #c2410c;
+  --btn-hover: #ececf0;
 }
 
 * {
@@ -90,11 +102,8 @@ button {
 .toolbar .brand {
   font-weight: 700;
   font-size: 15px;
-  letter-spacing: 1.5px;
-  background: linear-gradient(90deg, #7ab8ff, #4f9cf9, #9fd0ff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  letter-spacing: 0.5px;
+  color: var(--fg);
 }
 
 .toolbar .brand-sub {
@@ -179,49 +188,56 @@ button {
 }
 
 .btn {
-  padding: 5px 12px;
-  border-radius: 4px;
-  border: 1px solid var(--border);
-  background: var(--bg-4);
+  padding: 5px 13px;
+  border-radius: 6px;
+  border: 1px solid var(--border-2);
+  background: var(--bg-3);
   color: var(--fg);
   font-size: 12.5px;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  font-weight: 500;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, filter 0.15s;
 }
 
 .btn:hover {
   background: var(--btn-hover);
-  border-color: var(--fg-dim);
+  border-color: var(--border-3);
 }
 
 .btn:active {
-  background: var(--bg-3);
+  background: var(--bg-4);
 }
 
 .btn:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .btn.primary {
-  background: linear-gradient(180deg, #1a7fd1, #0e639c);
-  border-color: #1a7fd1;
-  color: #fff;
-  box-shadow: var(--shadow-sm);
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #fff; /* 4.70:1 */
 }
 
 .btn.primary:hover {
-  background: linear-gradient(180deg, #2189dd, #1177bb);
-  border-color: #2189dd;
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  filter: brightness(1.12);
 }
 
 .btn.danger {
-  background: var(--red);
-  border-color: var(--red);
-  color: #fff;
+  background: var(--red-strong);
+  border-color: var(--red-strong);
+  color: #fff; /* 5.38:1 */
+}
+
+.btn.danger:hover {
+  background: var(--red-strong);
+  border-color: var(--red-strong);
+  filter: brightness(1.1);
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -372,11 +388,11 @@ body.resizing .center {
 
 .stage.done .stage-num {
   background: var(--green);
-  color: #123;
+  color: var(--bg);
 }
 
 .stage.active .stage-num {
-  background: var(--accent);
+  background: var(--accent-strong);
   color: #fff;
 }
 
@@ -481,17 +497,27 @@ body.resizing .center {
 .course-switcher select {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 5px 8px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 5px;
+  padding: 6px 26px 6px 10px;
+  background: var(--bg-3);
+  border: 1px solid var(--border-2);
+  border-radius: 7px;
   color: var(--fg);
   font-size: 12.5px;
   outline: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2385858e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.course-switcher select:hover {
+  border-color: var(--border-3);
 }
 
 .course-switcher select:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .stage-body .stage-files li {
@@ -902,8 +928,8 @@ body.resizing .center {
 
 .msg.user {
   align-self: flex-end;
-  background: linear-gradient(180deg, #1a7fd1, #0e639c);
-  color: #fff;
+  background: var(--accent-strong);
+  color: #fff; /* 4.70:1 */
   border-bottom-right-radius: 3px;
 }
 
@@ -971,20 +997,22 @@ body.resizing .center {
 .chat-input-row textarea {
   flex: 1 1 auto;
   resize: none;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  background: var(--bg-3);
+  border: 1px solid var(--border-2);
+  border-radius: 9px;
   color: var(--fg);
   font-family: var(--font-ui);
   font-size: 13px;
-  padding: 8px;
+  padding: 9px 10px;
   min-height: 40px;
   max-height: 140px;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .chat-input-row textarea:focus {
   outline: none;
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 /* ---------- Modal ---------- */
@@ -1029,18 +1057,26 @@ body.resizing .center {
 .field input,
 .field select {
   width: 100%;
-  padding: 7px 9px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 5px;
+  padding: 7px 10px;
+  background: var(--bg-3);
+  border: 1px solid var(--border-2);
+  border-radius: 7px;
   color: var(--fg);
   font-size: 13px;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.field input:hover,
+.field select:hover {
+  border-color: var(--border-3);
 }
 
 .field input:focus,
 .field select:focus {
   outline: none;
   border-color: var(--accent);
+  background: var(--bg-2);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .field .hint {
@@ -1803,17 +1839,74 @@ body.resizing .center {
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 5px;
+  background: var(--border-2);
+  border-radius: 6px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-3);
+  background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ---- HIG 通用控件收尾：下拉框统一箭头、复选框强调色、焦点可见性 ---- */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8e93' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* 统一次级输入框（工具链路径 / 新建文件 / 上下文搜索 / git 提交信息） */
+.toolchain-row input,
+.create-row input,
+.context-popover-head input,
+.git-commit-row input {
+  background: var(--bg-3);
+  border: 1px solid var(--border-2);
+  border-radius: 7px;
+  color: var(--fg);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.toolchain-row input:hover,
+.create-row input:hover,
+.context-popover-head input:hover,
+.git-commit-row input:hover {
+  border-color: var(--border-3);
+}
+
+.toolchain-row input:focus,
+.create-row input:focus,
+.context-popover-head input:focus,
+.git-commit-row input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 /* ---------- SSO 登录页 ---------- */
@@ -1848,11 +1941,8 @@ body.resizing .center {
 .login-title {
   font-size: 26px;
   font-weight: 700;
-  letter-spacing: 1.5px;
-  background: linear-gradient(90deg, #7ab8ff, #4f9cf9, #9fd0ff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  letter-spacing: 0.5px;
+  color: var(--fg);
 }
 
 .login-sub {
