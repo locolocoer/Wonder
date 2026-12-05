@@ -525,6 +525,80 @@ function registerIpc() {
     return { ok: true };
   });
 
+  // ---- AI 工具调用（function calling）------------------------------------
+  const AI_TOOLS = [
+    {
+      type: 'function',
+      function: {
+        name: 'read_file',
+        description: '读取工程内某个文件的完整内容。当需要查看学生没有自动带入上下文、或被截断的文件时调用。',
+        parameters: {
+          type: 'object',
+          properties: {
+            path: { type: 'string', description: '相对工程根目录的文件路径，例如 src/lexer.c 或 Makefile' },
+          },
+          required: ['path'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'run_tests',
+        description: '运行当前阶段的编译 + 测试，返回通过/失败情况与编译错误，用于验证学生的代码是否正确。',
+        parameters: { type: 'object', properties: {} },
+      },
+    },
+  ];
+
+  async function executeAiTool(name, args, toolCtx) {
+    if (name === 'read_file') {
+      const rel = String(args && args.path ? args.path : '').replace(/\\/g, '/');
+      if (!rel) return { ok: false, error: '缺少文件路径' };
+      let full;
+      try {
+        full = projectFs.resolveSafe(settings.projectDir, rel);
+      } catch (e) {
+        return { ok: false, error: e.message };
+      }
+      let content;
+      try {
+        content = fs.readFileSync(full, 'utf8');
+      } catch (e) {
+        return { ok: false, error: '读取失败：' + e.message };
+      }
+      const cap = 8000;
+      return {
+        ok: true,
+        path: rel,
+        content: content.length > cap ? content.slice(0, cap) + `\n...(共 ${content.length} 字符，已截断)` : content,
+      };
+    }
+    if (name === 'run_tests') {
+      if (buildInProgress) return { ok: false, error: '编译正在进行中，请稍后再试' };
+      if (!toolCtx || !Array.isArray(toolCtx.testCases) || !toolCtx.testCases.length) {
+        return { ok: false, error: '当前阶段没有可运行的测试用例' };
+      }
+      if (!settings.projectDir) return { ok: false, error: '尚未选择工程目录' };
+      try {
+        const lang = toolCtx.language === 'cpp' ? 'cpp' : 'c';
+        const tc = toolchain.detectToolchain(settings, app.getAppPath());
+        const effectiveCc = lang === 'cpp' ? (tc.cxx.path || tc.cc.path) : tc.cc.path;
+        if (!effectiveCc) return { ok: false, error: '未找到可用的编译器' };
+        const res = await buildRunner.runBuild(
+          { projectDir: settings.projectDir, ccPath: effectiveCc, testCases: toolCtx.testCases, language: lang, kind: toolCtx.kind || 'compiler' },
+          () => {} // 不回灌 build:log 面板，结果由本工具返回给 AI
+        );
+        if (!res.compileOk) return { ok: true, compileOk: false, error: res.error || '编译失败' };
+        const details = (res.results || []).map((r) => `- [${r.pass ? '通过' : '失败'}] ${r.name}${r.note ? '：' + r.note : ''}`).join('\n');
+        return { ok: true, compileOk: true, total: res.total, passCount: res.passCount, failCount: res.failCount, details };
+      } catch (e) {
+        return { ok: false, error: '运行测试失败：' + e.message };
+      }
+    }
+    return { ok: false, error: '未知工具：' + name };
+  }
+
   ipcMain.handle('ai:chat', async (_e, payload) => {
     const id = payload.requestId || String(Date.now());
     const controller = new AbortController();
@@ -534,8 +608,45 @@ function registerIpc() {
         mainWindow.webContents.send('ai:chunk', { requestId: id, ...chunk });
       }
     };
+
+    const toolCtx = payload.toolContext || null;
+    const tools = toolCtx ? AI_TOOLS : undefined;
+    const messages = Array.isArray(payload.messages) ? [...payload.messages] : [];
+
     try {
-      const { content, reasoning } = await ai.streamChat(payload, send, controller.signal);
+      let content = '';
+      let reasoning = '';
+      // 最多 4 轮工具调用，防止模型反复调用同一工具陷入死循环
+      for (let round = 0; round < 4; round++) {
+        const r = await ai.streamChat({ ...payload, tools, messages }, send, controller.signal);
+        content += r.content || '';
+        reasoning += r.reasoning || '';
+        const calls = (r.toolCalls || []).filter((c) => c && c.name);
+        if (!calls.length) {
+          return { ok: true, content, reasoning };
+        }
+        // 把 assistant 的工具调用与 tool 结果追加进消息，继续下一轮
+        messages.push({
+          role: 'assistant',
+          content: r.content || '',
+          tool_calls: calls.map((c) => ({
+            id: c.id,
+            type: 'function',
+            function: { name: c.name, arguments: c.arguments || '{}' },
+          })),
+        });
+        for (const c of calls) {
+          let args = {};
+          try {
+            args = JSON.parse(c.arguments || '{}');
+          } catch {
+            args = {};
+          }
+          send({ type: 'tool', text: `${c.name}(${c.arguments || ''})` });
+          const result = await executeAiTool(c.name, args, toolCtx);
+          messages.push({ role: 'tool', tool_call_id: c.id, content: JSON.stringify(result) });
+        }
+      }
       return { ok: true, content, reasoning };
     } catch (e) {
       if (controller.signal.aborted) return { ok: false, aborted: true, error: '已取消' };

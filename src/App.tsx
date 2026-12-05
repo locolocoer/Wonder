@@ -281,6 +281,7 @@ export default function App() {
       const entry = buf[data.requestId] || (buf[data.requestId] = { content: '', reasoning: '' });
       if (data.type === 'content') entry.content += data.text || '';
       else if (data.type === 'reasoning') entry.reasoning += data.text || '';
+      else if (data.type === 'tool') entry.reasoning += '\n🔧 调用工具：' + (data.text || '');
       if (aiChunkRafRef.current) return;
       aiChunkRafRef.current = requestAnimationFrame(() => {
         aiChunkRafRef.current = 0;
@@ -842,6 +843,7 @@ export default function App() {
         model: settings.model,
         temperature: settings.temperature,
         messages: msgs,
+        toolContext: { testCases: stage?.testCases || [], kind: course.kind, language: settings.language },
       });
       setMessages((prev) =>
         prev.map((m) => {

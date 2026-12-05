@@ -42,6 +42,10 @@ async function streamChat(payload, emit, signal) {
     temperature: typeof payload.temperature === 'number' ? payload.temperature : 0.6,
     max_tokens: 8192,
   };
+  if (Array.isArray(payload.tools) && payload.tools.length) {
+    body.tools = payload.tools;
+    body.tool_choice = 'auto';
+  }
 
   const res = await fetch(url, {
     method: 'POST',
@@ -64,6 +68,7 @@ async function streamChat(payload, emit, signal) {
   let buf = '';
   let content = '';
   let reasoning = '';
+  const toolCalls = [];
 
   const handleLine = (line) => {
     const trimmed = line.trim();
@@ -87,6 +92,18 @@ async function streamChat(payload, emit, signal) {
       content += delta.content;
       emit({ type: 'content', text: delta.content });
     }
+    // function calling：按 index 累积分段到达的工具调用参数
+    if (delta.tool_calls) {
+      for (const tc of delta.tool_calls) {
+        const idx = typeof tc.index === 'number' ? tc.index : 0;
+        if (!toolCalls[idx]) toolCalls[idx] = { id: '', name: '', arguments: '' };
+        if (tc.id) toolCalls[idx].id = tc.id;
+        if (tc.function) {
+          if (tc.function.name) toolCalls[idx].name += tc.function.name;
+          if (tc.function.arguments) toolCalls[idx].arguments += tc.function.arguments;
+        }
+      }
+    }
   };
 
   while (true) {
@@ -102,7 +119,7 @@ async function streamChat(payload, emit, signal) {
   }
   if (buf.trim()) handleLine(buf);
 
-  return { content, reasoning };
+  return { content, reasoning, toolCalls: toolCalls.filter(Boolean) };
 }
 
 module.exports = { streamChat };

@@ -209,7 +209,7 @@ declare global {
       winIsMaximized(): Promise<boolean>;
       setZoom(factor: number): Promise<{ ok: boolean }>;
       closeNow(): Promise<{ ok: boolean }>;
-      aiChat(payload: { requestId: string; apiKey: string; baseUrl: string; model: string; temperature: number; messages: any[] }): Promise<{ ok: boolean; content?: string; reasoning?: string; error?: string; aborted?: boolean }>;
+      aiChat(payload: { requestId: string; apiKey: string; baseUrl: string; model: string; temperature: number; messages: any[]; toolContext?: { testCases?: TestCase[]; kind?: 'compiler' | 'httpd' | 'os'; language?: 'c' | 'cpp' } }): Promise<{ ok: boolean; content?: string; reasoning?: string; error?: string; aborted?: boolean }>;
       aiAbort(id: string): Promise<{ ok: boolean }>;
       openExternal(url: string): Promise<{ ok: boolean }>;
       revealPath(rel: string): Promise<{ ok: boolean }>;
